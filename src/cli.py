@@ -7,63 +7,43 @@ def get_cli_args():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  Publish to a topic (guaranteed):
+  ── Publishing ──
+  Publish to a topic (routed to queues via topic subscriptions):
     python run.py --mode pub --topic csv/messages/ingest --message "Hello"
 
   Publish directly to a queue:
     python run.py --mode pub --queue sarthak_queue --message "Hello"
 
-  Publish multiple messages with interval:
+  Publish to both topic AND queue simultaneously:
+    python run.py --mode pub --topic csv/messages/ingest --queue sarthak_queue --message "Hello"
+
+  Batch publish with delay:
     python run.py --mode pub --topic csv/messages/ingest --message "Batch" --count 5 --interval 1
 
-  Subscribe to a topic:
+  ── Subscribing ──
+  Subscribe to a topic (direct, non-persistent):
     python run.py --mode sub --topic csv/messages/ingest
 
-  Subscribe to a queue:
+  Subscribe to a queue (persistent, with acknowledgment):
     python run.py --mode sub --queue sarthak_queue
+
+  Subscribe to a queue AND ensure a topic subscription is added to it:
+    python run.py --mode sub --queue sarthak_queue --topic csv/messages/ingest
 """
     )
 
-    # ── Core Arguments ──
-    parser.add_argument(
-        "--mode",
-        required=True,
-        choices=["pub", "sub"],
-        help="Mode: pub (publish) or sub (subscribe)"
-    )
+    parser.add_argument("--mode", required=True, choices=["pub", "sub"],
+                        help="Mode: pub (publish) or sub (subscribe)")
+    parser.add_argument("--topic", help="Topic string to publish/subscribe")
+    parser.add_argument("--queue", help="Queue name to publish/subscribe")
+    parser.add_argument("--message", default="Test message",
+                        help="Message payload for publishing (default: 'Test message')")
+    parser.add_argument("--count", type=int, default=1,
+                        help="Number of messages to publish (default: 1)")
+    parser.add_argument("--interval", type=float, default=0.0,
+                        help="Delay in seconds between messages (default: 0)")
 
-    parser.add_argument(
-        "--topic",
-        help="Topic string to publish/subscribe to"
-    )
-
-    parser.add_argument(
-        "--queue",
-        help="Queue name to publish/subscribe to"
-    )
-
-    # ── Publishing Arguments ──
-    parser.add_argument(
-        "--message",
-        default="Test message",
-        help="Message payload for publishing (default: 'Test message')"
-    )
-
-    parser.add_argument(
-        "--count",
-        type=int,
-        default=1,
-        help="Number of messages to publish (default: 1)"
-    )
-
-    parser.add_argument(
-        "--interval",
-        type=float,
-        default=0.0,
-        help="Delay in seconds between messages (default: 0)"
-    )
-
-    # ── Connection Overrides ──
+    # Connection overrides
     parser.add_argument("--config", default="config/config.yaml", help="Path to config YAML file")
     parser.add_argument("--host", help="Override: Solace broker host URI")
     parser.add_argument("--vpn", help="Override: Message VPN name")

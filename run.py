@@ -10,7 +10,6 @@ def main():
     args = get_cli_args()
     logger = setup_logger()
 
-    # ── Connect to Solace ──
     conn = SolaceConnection(
         config_path=args.config,
         host=args.host,
@@ -27,7 +26,6 @@ def main():
         sys.exit(1)
 
     try:
-        # ── Publisher Mode ──
         if args.mode == "pub":
             publisher = Publisher(service, logger)
             publisher.publish(
@@ -38,7 +36,6 @@ def main():
                 interval=args.interval
             )
 
-        # ── Subscriber Mode ──
         elif args.mode == "sub":
             subscriber = Subscriber(service, logger)
             subscriber.subscribe(

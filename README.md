@@ -4,11 +4,12 @@ A flexible, portable, and easy-to-use CLI tool for debugging and testing Solace 
 
 ## Features
 
-- **Publish to Topics** — Send guaranteed (persistent) messages to any topic.
-- **Publish to Queues** — Send messages directly to a named queue.
-- **Subscribe to Topics** — Listen for messages on a topic in real time.
-- **Subscribe to Queues** — Consume messages from a durable queue with automatic acknowledgment.
+- **Publish to Topics** — Send guaranteed (persistent) messages to any topic. Queues with matching topic subscriptions receive them automatically.
+- **Publish to Queues** — Send messages directly to a named queue via #P2P/QUE/ convention.
+- **Subscribe to Topics** — Listen for messages on a topic in real time (direct receiver).
+- **Subscribe to Queues** — Consume messages from a durable queue with automatic acknowledgment (persistent receiver).
 - **Batch Publishing** — Send multiple messages with configurable delay.
+- **Blocking Acknowledgment** — Uses `publish_await_acknowledgement` for guaranteed delivery confirmation.
 - **Connection Overrides** — Override broker settings directly from the CLI.
 - **Cross-Platform** — Works on both Windows and Linux.
 - **Plug-and-Play** — Minimal setup required.
@@ -57,7 +58,7 @@ You can also override any setting via CLI flags (see below).
 
 ### Publish to a Topic
 
-Send a message to a topic. Any queue with a matching topic subscription will receive it.
+Send a guaranteed message to a topic. Any queue with a matching topic subscription receives it.
 
 ```bash
 python run.py --mode pub --topic csv/messages/ingest --message "Hello World"
@@ -65,10 +66,18 @@ python run.py --mode pub --topic csv/messages/ingest --message "Hello World"
 
 ### Publish Directly to a Queue
 
-Send a message directly to a specific queue by name.
+Send a guaranteed message directly to a named queue.
 
 ```bash
 python run.py --mode pub --queue sarthak_queue --message "Direct to queue"
+```
+
+### Publish to Both Topic and Queue
+
+Send a message to both a topic and directly to a queue simultaneously.
+
+```bash
+python run.py --mode pub --topic csv/messages/ingest --queue sarthak_queue --message "To both"
 ```
 
 ### Publish Multiple Messages
@@ -121,8 +130,8 @@ Assignment/
 ├── src/
 │   ├── cli.py               # CLI argument parser
 │   ├── logger.py            # Logging configuration
-│   ├── publisher.py         # Topic & Queue publisher
-│   ├── solace_connection.py # Broker connection manager
+│   ├── publisher.py         # Topic & Queue publisher (guaranteed delivery)
+│   ├── solace_connection.py # Broker connection manager with reconnection
 │   └── subscriber.py        # Topic & Queue subscriber
 ├── run.py                   # Main entry point
 ├── requirements.txt         # Python dependencies
@@ -133,13 +142,14 @@ Assignment/
 ## How It Works
 
 | Action | Command | Solace Mechanism |
-|--------|---------|-----------------|
-| Publish to topic | `--mode pub --topic X` | PersistentMessagePublisher → Topic |
+|---|---|---|
+| Publish to topic | `--mode pub --topic X` | PersistentMessagePublisher → Topic.of(X) |
 | Publish to queue | `--mode pub --queue X` | PersistentMessagePublisher → #P2P/QUE/X |
-| Subscribe to topic | `--mode sub --topic X` | DirectMessageReceiver with TopicSubscription |
+| Publish to both | `--mode pub --topic X --queue Y` | Both of the above |
+| Subscribe to topic | `--mode sub --topic X` | DirectMessageReceiver + TopicSubscription |
 | Subscribe to queue | `--mode sub --queue X` | PersistentMessageReceiver on durable Queue |
 
-> **Note:** When publishing to a topic, the message is delivered to any queue that has a matching topic subscription configured on the Solace broker.
+> **Note:** Publishing to a topic delivers the message to any queue that has a matching topic subscription configured on the Solace broker. Publishing to a queue via `#P2P/QUE/` sends directly into the queue regardless of subscriptions.
 
 ## License
 

@@ -10,42 +10,45 @@ class Publisher:
 
     def publish(self, topic_name=None, queue_name=None, payload="Test message", count=1, interval=0.0):
         """
-        Publish messages to a topic or queue.
-        
-        - If --topic is provided: publishes a persistent message to that topic.
-          Any queue with a matching topic subscription will receive the message.
-        - If --queue is provided: publishes a persistent message directly to the
-          named queue using the Solace #P2P/QUE/ convention.
-        - If both --topic and --queue are provided: publishes a persistent message
-          to the topic (which routes to the queue via its topic subscription).
-        """
-        if topic_name:
-            # Publish to a topic - any queue subscribed to this topic will get the message
-            self._publish_persistent(topic_name, payload, count, interval, display_name=f"topic '{topic_name}'")
-        elif queue_name:
-            # Publish directly to the queue using the #P2P/QUE/ convention
-            destination_str = f"#P2P/QUE/{queue_name}"
-            self._publish_persistent(destination_str, payload, count, interval, display_name=f"queue '{queue_name}'")
-        else:
-            self.logger.error("No --topic or --queue provided for publishing.")
+        Publish guaranteed (persistent) messages.
 
-    def _publish_persistent(self, destination_str, payload, count, interval, display_name=""):
-        """Publish guaranteed/persistent message(s) to a destination string."""
-        destination = Topic.of(destination_str)
+        --topic <name>   : Publish to the given topic. Any queue with a matching
+                           topic subscription receives the message.
+        --queue <name>   : Publish directly into the named queue (via Solace
+                           #P2P/QUE/ convention).
+        Both may be used together: --topic publishes to the topic for queue routing,
+        --queue additionally sends a copy directly to the queue.
+        """
+        if not topic_name and not queue_name:
+            self.logger.error("No --topic or --queue provided for publishing.")
+            return
+
         publisher = self.service.create_persistent_message_publisher_builder().build()
         publisher.start()
-        self.logger.info(f"Publishing {count} message(s) to {display_name}...")
 
-        for i in range(count):
-            msg_text = f"{payload} [{i+1}/{count}]" if count > 1 else payload
-            message = self.service.message_builder().build(msg_text)
-            publisher.publish(message, destination)
-            self.logger.info(f"  -> Sent: {msg_text}")
+        try:
+            for i in range(count):
+                msg_text = f"{payload} [{i+1}/{count}]" if count > 1 else payload
+                message = self.service.message_builder().build(msg_text)
 
-            if i < count - 1 and interval > 0:
-                time.sleep(interval)
+                if topic_name:
+                    dest = Topic.of(topic_name)
+                    publisher.publish_await_acknowledgement(message, dest, 10000)
+                    self.logger.info(f"  -> Sent to topic '{topic_name}': {msg_text}")
 
-        # Wait for broker acknowledgment before terminating
-        time.sleep(1)
-        publisher.terminate()
-        self.logger.info(f"Publishing complete. {count} message(s) sent to {display_name}.")
+                if queue_name:
+                    # Rebuild message since it was consumed above
+                    message_q = self.service.message_builder().build(msg_text)
+                    dest_q = Topic.of(f"#P2P/QUE/{queue_name}")
+                    publisher.publish_await_acknowledgement(message_q, dest_q, 10000)
+                    self.logger.info(f"  -> Sent to queue '{queue_name}': {msg_text}")
+
+                if i < count - 1 and interval > 0:
+                    time.sleep(interval)
+
+            self.logger.info(f"Publishing complete. {count} message(s) sent.")
+        except Exception as e:
+            self.logger.error(f"Publishing failed: {e}")
+        finally:
+            time.sleep(0.5)
+            publisher.terminate()

@@ -18,12 +18,10 @@ class SolaceConnection:
             with open(config_path) as f:
                 config = yaml.safe_load(f) or {}
 
-        # Allow CLI parameters to override config file values
         self.host = host if host else config.get("host", "")
         self.vpn = vpn if vpn else config.get("vpn", "")
         self.username = username if username else config.get("username", "")
         self.password = password if password else config.get("password", "")
-
         self.service = None
 
     def connect(self):
@@ -44,7 +42,6 @@ class SolaceConnection:
             .build()
 
         self.service.connect()
-
         return self.service
 
     def disconnect(self):
