@@ -1,5 +1,6 @@
 import yaml
 import os
+import sys
 import logging
 from solace.messaging.messaging_service import MessagingService, RetryStrategy
 
@@ -10,10 +11,25 @@ logging.getLogger("solace.messaging.receiver").setLevel(logging.ERROR)
 logging.getLogger("solace.messaging.publisher").setLevel(logging.ERROR)
 
 
+def get_base_dir():
+    """Get the base directory - works for both normal Python and PyInstaller .exe"""
+    if getattr(sys, 'frozen', False):
+        # Running as compiled .exe — use the directory where the .exe is located
+        return os.path.dirname(sys.executable)
+    else:
+        # Running as normal Python script
+        return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
 class SolaceConnection:
 
     def __init__(self, config_path="config/config.yaml", host=None, vpn=None, username=None, password=None):
         config = {}
+
+        # Resolve config path relative to the exe/project directory
+        if not os.path.isabs(config_path):
+            config_path = os.path.join(get_base_dir(), config_path)
+
         if os.path.exists(config_path):
             with open(config_path) as f:
                 config = yaml.safe_load(f) or {}
