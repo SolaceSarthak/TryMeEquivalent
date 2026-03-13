@@ -31,6 +31,7 @@ def build():
         sys.executable, "-m", "PyInstaller",
         "--onedir",                         # Create a directory with all files
         "--name", "solace-tool",            # Name of the executable
+        "--distpath", "dist2",              # Output directory
         "--console",                        # CLI app, needs console
         "--noconfirm",                      # Overwrite output without asking
 
@@ -66,7 +67,7 @@ def build():
     result = subprocess.run(cmd, cwd=os.path.dirname(os.path.abspath(__file__)))
 
     if result.returncode == 0:
-        dist_dir = os.path.join("dist", "solace-tool")
+        dist_dir = os.path.join("dist2", "solace-tool")
 
         # Copy config.yaml next to the exe so users can edit it
         config_dest = os.path.join(dist_dir, "config")

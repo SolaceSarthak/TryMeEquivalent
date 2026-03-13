@@ -4,32 +4,7 @@ import argparse
 def get_cli_args():
     parser = argparse.ArgumentParser(
         description="Solace PubSub+ Debugging & Testing CLI Tool",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""
-Examples:
-  ── Publishing ──
-  Publish to a topic (routed to queues via topic subscriptions):
-    python run.py --mode pub --topic csv/messages/ingest --message "Hello"
-
-  Publish directly to a queue:
-    python run.py --mode pub --queue sarthak_queue --message "Hello"
-
-  Publish to both topic AND queue simultaneously:
-    python run.py --mode pub --topic csv/messages/ingest --queue sarthak_queue --message "Hello"
-
-  Batch publish with delay:
-    python run.py --mode pub --topic csv/messages/ingest --message "Batch" --count 5 --interval 1
-
-  ── Subscribing ──
-  Subscribe to a topic (direct, non-persistent):
-    python run.py --mode sub --topic csv/messages/ingest
-
-  Subscribe to a queue (persistent, with acknowledgment):
-    python run.py --mode sub --queue sarthak_queue
-
-  Subscribe to a queue AND ensure a topic subscription is added to it:
-    python run.py --mode sub --queue sarthak_queue --topic csv/messages/ingest
-"""
+        formatter_class=argparse.RawDescriptionHelpFormatter
     )
 
     parser.add_argument("--mode", required=True, choices=["pub", "sub"],
