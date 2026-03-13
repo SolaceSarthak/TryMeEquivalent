@@ -1,37 +1,47 @@
-# Solace Debugging CLI Tool
+# Solace PubSub+ Debugging & Testing CLI Tool
 
-A flexible, easy-to-use, and portable CLI tool for debugging and testing Solace integrations. Inspired by SDKPerf and Solace Try-Me tool.
+A flexible, portable, and easy-to-use CLI tool for debugging and testing Solace PubSub+ messaging workflows. Inspired by SDKPerf and the Solace Try-Me tool.
 
-## Core Features
-* Publish messages directly to topics.
-* Publish persistent messages to durable, exclusive queues.
-* Subscribe to direct topics and durable queues.
-* Re-usable configurations via `config.yaml` or direct CLI overrides.
-* Configurable payload, message limit, and wait intervals.
+## Features
+
+- **Publish to Topics** — Send guaranteed (persistent) messages to any topic.
+- **Publish to Queues** — Send messages directly to a named queue.
+- **Subscribe to Topics** — Listen for messages on a topic in real time.
+- **Subscribe to Queues** — Consume messages from a durable queue with automatic acknowledgment.
+- **Batch Publishing** — Send multiple messages with configurable delay.
+- **Connection Overrides** — Override broker settings directly from the CLI.
+- **Cross-Platform** — Works on both Windows and Linux.
+- **Plug-and-Play** — Minimal setup required.
 
 ## Prerequisites
-* Python 3.8+
-* Install the Solace PubSub+ Python API: `solace-pubsubplus`
+
+- Python 3.8+
+- A Solace PubSub+ Cloud or local broker instance
 
 ## Installation
-1. Clone the repository and navigate to the root directory.
-2. Initialize virtual environment and install dependencies:
-   ```bash
-   python -m venv venv
 
-   # On Windows
-   venv\Scripts\activate
-   # On Linux/MacOS
-   source venv/bin/activate
+```bash
+# Clone the repository
+git clone <your-repo-url>
+cd Assignment
 
-   pip install -r requirements.txt
-   ```
+# Create and activate virtual environment
+python -m venv venv
+
+# Windows
+venv\Scripts\activate
+
+# Linux / macOS
+source venv/bin/activate
+
+# Install dependencies
+pip install -r requirements.txt
+```
 
 ## Configuration
-The default connection logic parses from `config/config.yaml`.
-Update the config to specify your credentials, or optionally supply overrides to the CLI script during invocation.
 
-Example `config.yaml`:
+Edit `config/config.yaml` with your Solace broker credentials:
+
 ```yaml
 host: "tcps://mr-connection-78aj3e23q9s.messaging.solace.cloud:55443"
 vpn: "server_gc_mumbai"
@@ -39,46 +49,98 @@ username: "solace-cloud-client"
 password: "your_password"
 ```
 
+You can also override any setting via CLI flags (see below).
+
+---
+
 ## Usage
-Run the script natively via Python. Ensure your virtual environment is activated.
 
-### 1. Publish to a Topic
-Publish a single message to a specific topic (`test/topic`):
-```bash
-python run.py --mode pub --topic test/topic --message "Hello World"
-```
+### Publish to a Topic
 
-Publish 5 messages to a topic with a 1-second delay between them:
-```bash
-python run.py --mode pub --topic test/topic --message "Batch process" --count 5 --interval 1.0
-```
-
-### 2. Publish to a Queue (Persistent)
-Publish a message persistently to a durable queue:
-```bash
-python run.py --mode pub --queue test/queue --message "Important Payload"
-```
-
-### 3. Subscribe to a Topic
-Start a listener subscribing to a topic:
-```bash
-python run.py --mode sub --topic test/topic
-```
-
-### 4. Subscribe to a Queue
-Start a listener subscribing to a queue:
-```bash
-python run.py --mode sub --queue test/queue
-```
-
-### CLI Overrides
-You can easily override any configuration properties on-the-fly directly from the command line:
+Send a message to a topic. Any queue with a matching topic subscription will receive it.
 
 ```bash
-python run.py --mode pub --topic test/topic --host tcps://other-host.solace.cloud:55443 --vpn "dev_vpn" --username "dev_user" --password "dev_pass"
+python run.py --mode pub --topic csv/messages/ingest --message "Hello World"
 ```
 
-For more details on optional parameters, run:
+### Publish Directly to a Queue
+
+Send a message directly to a specific queue by name.
+
+```bash
+python run.py --mode pub --queue sarthak_queue --message "Direct to queue"
+```
+
+### Publish Multiple Messages
+
+Send 5 messages with a 1-second delay between each:
+
+```bash
+python run.py --mode pub --topic csv/messages/ingest --message "Batch" --count 5 --interval 1
+```
+
+### Subscribe to a Topic
+
+Start a real-time listener on a topic:
+
+```bash
+python run.py --mode sub --topic csv/messages/ingest
+```
+
+### Subscribe to a Queue
+
+Consume messages from a durable queue:
+
+```bash
+python run.py --mode sub --queue sarthak_queue
+```
+
+### Override Connection Settings
+
+Override any config value directly from the command line:
+
+```bash
+python run.py --mode pub --topic test/topic --message "Hello" \
+  --host tcps://other-host:55443 --vpn dev_vpn --username dev_user --password dev_pass
+```
+
+### View All Options
+
 ```bash
 python run.py --help
 ```
+
+---
+
+## Project Structure
+
+```
+Assignment/
+├── config/
+│   └── config.yaml          # Solace connection settings
+├── src/
+│   ├── cli.py               # CLI argument parser
+│   ├── logger.py            # Logging configuration
+│   ├── publisher.py         # Topic & Queue publisher
+│   ├── solace_connection.py # Broker connection manager
+│   └── subscriber.py        # Topic & Queue subscriber
+├── run.py                   # Main entry point
+├── requirements.txt         # Python dependencies
+├── .gitignore
+└── README.md
+```
+
+## How It Works
+
+| Action | Command | Solace Mechanism |
+|--------|---------|-----------------|
+| Publish to topic | `--mode pub --topic X` | PersistentMessagePublisher → Topic |
+| Publish to queue | `--mode pub --queue X` | PersistentMessagePublisher → #P2P/QUE/X |
+| Subscribe to topic | `--mode sub --topic X` | DirectMessageReceiver with TopicSubscription |
+| Subscribe to queue | `--mode sub --queue X` | PersistentMessageReceiver on durable Queue |
+
+> **Note:** When publishing to a topic, the message is delivered to any queue that has a matching topic subscription configured on the Solace broker.
+
+## License
+
+MIT

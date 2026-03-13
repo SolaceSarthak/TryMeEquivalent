@@ -1,6 +1,14 @@
 import yaml
 import os
-from solace.messaging.messaging_service import MessagingService
+import logging
+from solace.messaging.messaging_service import MessagingService, RetryStrategy
+
+# Suppress noisy Solace internal warnings
+logging.getLogger("solace.messaging.core").setLevel(logging.ERROR)
+logging.getLogger("solace.messaging.connections").setLevel(logging.ERROR)
+logging.getLogger("solace.messaging.receiver").setLevel(logging.ERROR)
+logging.getLogger("solace.messaging.publisher").setLevel(logging.ERROR)
+
 
 class SolaceConnection:
 
@@ -24,13 +32,21 @@ class SolaceConnection:
             "solace.messaging.service.vpn-name": self.vpn,
             "solace.messaging.authentication.scheme.basic.username": self.username,
             "solace.messaging.authentication.scheme.basic.password": self.password,
-            "solace.messaging.tls.cert-validated": False
+            "solace.messaging.tls.cert-validated": False,
+            "solace.messaging.transport.connection-retries": 3,
+            "solace.messaging.transport.reconnection-attempts": 3,
+            "solace.messaging.transport.reconnection-attempts-wait-interval": 3000,
         }
 
-        # Removed tls.cert-validated because cloud connections use proper certs
-        # and this setting helps simplify setup.
-        
-        self.service = MessagingService.builder().from_properties(properties).build()
+        self.service = MessagingService.builder() \
+            .from_properties(properties) \
+            .with_reconnection_retry_strategy(RetryStrategy.parametrized_retry(20, 3)) \
+            .build()
+
         self.service.connect()
-        
+
         return self.service
+
+    def disconnect(self):
+        if self.service and self.service.is_connected:
+            self.service.disconnect()
