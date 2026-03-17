@@ -30,8 +30,8 @@ def build():
     cmd = [
         sys.executable, "-m", "PyInstaller",
         "--onedir",                         # Create a directory with all files
-        "--name", "solace-tool",            # Name of the executable
-        "--distpath", "dist2",              # Output directory
+        "--name", "solace-pubsub-cli",      # Name of the executable
+        "--distpath", "dist3",              # Output directory
         "--console",                        # CLI app, needs console
         "--noconfirm",                      # Overwrite output without asking
 
@@ -67,7 +67,7 @@ def build():
     result = subprocess.run(cmd, cwd=os.path.dirname(os.path.abspath(__file__)))
 
     if result.returncode == 0:
-        dist_dir = os.path.join("dist2", "solace-tool")
+        dist_dir = os.path.join("dist3", "solace-pubsub-cli")
 
         # Copy config.yaml next to the exe so users can edit it
         config_dest = os.path.join(dist_dir, "config")
@@ -79,15 +79,15 @@ def build():
         print("=" * 60)
         print(f"\nExecutable created at: {os.path.abspath(dist_dir)}")
         print(f"\nContents:")
-        print(f"  solace-tool/")
-        print(f"    solace-tool.exe    <- Run this")
+        print(f"  solace-pubsub-cli/")
+        print(f"    solace-pubsub-cli.exe    <- Run this")
         print(f"    config/")
         print(f"      config.yaml     <- Edit connection settings here")
         print(f"\nUsage:")
-        print(f'  solace-tool.exe --mode pub --topic csv/messages/ingest --message "Hello"')
-        print(f'  solace-tool.exe --mode pub --queue sarthak_queue --message "Hello"')
-        print(f'  solace-tool.exe --mode sub --queue sarthak_queue')
-        print(f"\nTo distribute: ZIP the entire 'solace-tool' folder and share it.")
+        print(f'  solace-pubsub-cli.exe --mode pub --topic csv/messages/ingest --message "Hello"')
+        print(f'  solace-pubsub-cli.exe --mode pub --queue sarthak_queue --message "Hello"')
+        print(f'  solace-pubsub-cli.exe --mode sub --queue sarthak_queue')
+        print(f"\nTo distribute: ZIP the entire 'solace-pubsub-cli' folder and share it.")
     else:
         print("\nBUILD FAILED! Check the output above for errors.")
         sys.exit(1)
